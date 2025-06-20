@@ -10,6 +10,8 @@ import {
   Settings,
 } from "lucide-react";
 
+import logo from "./assets/logostrava.png";
+
 const RunningActivityApp = () => {
   const [activity, setActivity] = useState({
     distance: 5.2,
@@ -560,15 +562,6 @@ const RunningActivityApp = () => {
       ctx.fillStyle = "rgba(0, 0, 0, 0.4)";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      // Add "TRANSPARENT" label in top left (like in reference)
-      // ctx.fillStyle = "rgba(255, 255, 255, 0.7)";
-      // ctx.fillRect(20, 20, 140, 30);
-      // ctx.fillStyle = "#000000";
-      // ctx.font = "bold 14px Montserrat";
-      // ctx.textAlign = "left";
-      // ctx.fillText("TRANSPARENT", 30, 40);
-
-      // Center all main content
       const centerX = canvas.width / 2;
       let currentY = 200;
 
@@ -605,10 +598,48 @@ const RunningActivityApp = () => {
       drawRouteShape(ctx, centerX, currentY, 80);
 
       // STRAVA branding at bottom
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "bold 48px Montserrat";
-      ctx.textAlign = "center";
-      ctx.fillText("STRAVA", centerX, canvas.height - 60);
+      // ctx.fillStyle = "#ffffff";
+      // ctx.font = "bold 48px Montserrat";
+      // ctx.textAlign = "center";
+      // ctx.fillText("STRAVA", centerX, canvas.height - 60);
+      const logoImage = new Image();
+      logoImage.src = logo;
+
+      logoImage.onload = () => {
+        const logoWidth = 300;
+        const logoHeight = 157;
+        ctx.drawImage(
+          logoImage,
+          centerX - logoWidth / 2,
+          canvas.height - 150,
+          logoWidth,
+          logoHeight
+        );
+
+        // Trigger the download after logo is drawn
+        setTimeout(() => {
+          try {
+            const link = document.createElement("a");
+            link.download = `strava-story-${activity.route
+              .replace(/\s+/g, "-")
+              .toLowerCase()}-${Date.now()}.png`;
+            link.href = canvas.toDataURL("image/png", 1.0);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+          } catch (downloadError) {
+            console.error(
+              "Error downloading Strava style image:",
+              downloadError
+            );
+            alert("Download failed. Please try again.");
+          }
+        }, 100);
+      };
+
+      logoImage.onerror = () => {
+        console.error("Failed to load logo image.");
+      };
 
       // Wait a moment for rendering to complete
       setTimeout(() => {

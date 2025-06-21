@@ -462,56 +462,45 @@ const RunningActivityApp = () => {
   };
 
   const drawRouteShape = (ctx, centerX, centerY, size) => {
-    // Create an interesting route shape - like a rounded triangle/heart shape
     ctx.strokeStyle = "#ff4500";
-    ctx.lineWidth = 8;
+    ctx.lineWidth = 6;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
 
     ctx.beginPath();
-    // Start from bottom point
-    ctx.moveTo(centerX, centerY + size * 0.6);
 
-    // Left curve up
-    ctx.quadraticCurveTo(
-      centerX - size * 0.8,
-      centerY - size * 0.2,
-      centerX - size * 0.4,
-      centerY - size * 0.6
-    );
-
-    // Top left to top right
-    ctx.quadraticCurveTo(
-      centerX,
-      centerY - size * 0.8,
-      centerX + size * 0.4,
-      centerY - size * 0.6
-    );
-
-    // Right curve down
-    ctx.quadraticCurveTo(
-      centerX + size * 0.8,
-      centerY - size * 0.2,
-      centerX,
-      centerY + size * 0.6
-    );
-
-    ctx.stroke();
-
-    // Add some route points
-    const points = [
-      [centerX - size * 0.3, centerY - size * 0.4],
+    // Extended, more detailed path (added more points, and longer vertically)
+    const routePoints = [
+      [centerX - size * 0.2, centerY + size * 0.5],
+      [centerX - size * 0.3, centerY + size * 0.3],
+      [centerX - size * 0.4, centerY + size * 0.1],
+      [centerX - size * 0.3, centerY],
+      [centerX - size * 0.2, centerY - size * 0.2],
+      [centerX - size * 0.1, centerY - size * 0.4],
+      [centerX, centerY - size * 0.6],
       [centerX + size * 0.2, centerY - size * 0.5],
+      [centerX + size * 0.3, centerY - size * 0.3],
       [centerX + size * 0.4, centerY - size * 0.1],
-      [centerX - size * 0.1, centerY + size * 0.3],
+      [centerX + size * 0.3, centerY + size * 0.1],
+      [centerX + size * 0.2, centerY + size * 0.3],
+      [centerX, centerY + size * 0.5],
+      [centerX - size * 0.1, centerY + size * 0.4],
+      [centerX - size * 0.2, centerY + size * 0.5],
+      [centerX - size * 0.3, centerY + size * 0.3],
+      [centerX - size * 0.4, centerY + size * 0.1],
+      [centerX + size * 0.3, centerY - size * 0.3],
+      [centerX + size * 0.4, centerY - size * 0.1],
+      [centerX + size * 0.3, centerY + size * 0.1],
+      [centerX + size * 0.2, centerY + size * 0.3],
+      [centerX - size * 0.2, centerY + size * 0.5], // closing the loop
     ];
 
-    points.forEach((point, index) => {
-      ctx.fillStyle = "#ff4500";
-      ctx.beginPath();
-      ctx.arc(point[0], point[1], 4, 0, 2 * Math.PI);
-      ctx.fill();
-    });
+    ctx.moveTo(...routePoints[0]);
+    for (let i = 1; i < routePoints.length; i++) {
+      ctx.lineTo(...routePoints[i]);
+    }
+
+    ctx.stroke();
   };
 
   const exportStravaStyle = () => {
@@ -571,7 +560,7 @@ const RunningActivityApp = () => {
       ctx.textAlign = "center";
       ctx.fillText("Distance", centerX, currentY);
 
-      currentY += 60;
+      currentY += 80;
       ctx.font = "bold 72px Montserrat";
       ctx.fillText(`${activity.distance} km`, centerX, currentY);
 
@@ -580,7 +569,7 @@ const RunningActivityApp = () => {
       ctx.font = "bold 24px Montserrat";
       ctx.fillText("Pace", centerX, currentY);
 
-      currentY += 60;
+      currentY += 80;
       ctx.font = "bold 72px Montserrat";
       ctx.fillText(`${activity.pace} /km`, centerX, currentY);
 
@@ -589,7 +578,7 @@ const RunningActivityApp = () => {
       ctx.font = "bold 24px Montserrat";
       ctx.fillText("Time", centerX, currentY);
 
-      currentY += 60;
+      currentY += 80;
       ctx.font = "bold 72px Montserrat";
       ctx.fillText(`${activity.duration}s`, centerX, currentY);
 

@@ -10,7 +10,7 @@ import {
   Settings,
 } from "lucide-react";
 
-import logo from "./assets/logostrava.png";
+import logo from "./assets/slogo.png";
 
 const RunningActivityApp = () => {
   const [activity, setActivity] = useState({
@@ -556,31 +556,42 @@ const RunningActivityApp = () => {
 
       // Distance
       ctx.fillStyle = "#ffffff";
-      ctx.font = "bold 24px Montserrat";
+      ctx.font = "bold 32px Montserrat";
       ctx.textAlign = "center";
       ctx.fillText("Distance", centerX, currentY);
 
-      currentY += 80;
-      ctx.font = "bold 72px Montserrat";
+      currentY += 70;
+      ctx.font = "bold 64px Montserrat";
       ctx.fillText(`${activity.distance} km`, centerX, currentY);
 
       // Pace
       currentY += 100;
-      ctx.font = "bold 24px Montserrat";
+      ctx.font = "bold 32px Montserrat";
       ctx.fillText("Pace", centerX, currentY);
 
-      currentY += 80;
-      ctx.font = "bold 72px Montserrat";
+      currentY += 70;
+      ctx.font = "bold 64px Montserrat";
       ctx.fillText(`${activity.pace} /km`, centerX, currentY);
 
       // Time
       currentY += 100;
-      ctx.font = "bold 24px Montserrat";
+      ctx.font = "bold 32px Montserrat";
       ctx.fillText("Time", centerX, currentY);
 
-      currentY += 80;
-      ctx.font = "bold 72px Montserrat";
-      ctx.fillText(`${activity.duration}s`, centerX, currentY);
+      currentY += 70;
+      ctx.font = "bold 64px Montserrat";
+      // Convert "mm:ss" or "hh:mm:ss" into "25m 23s" format
+      let [min, sec] = activity.duration.split(":");
+      let formattedTime = "";
+
+      if (activity.duration.split(":").length === 3) {
+        const [hr, m, s] = activity.duration.split(":");
+        formattedTime = `${parseInt(hr)}h ${parseInt(m)}m ${parseInt(s)}s`;
+      } else {
+        formattedTime = `${parseInt(min)}m ${parseInt(sec)}s`;
+      }
+
+      ctx.fillText(formattedTime, centerX, currentY);
 
       // Route visualization
       currentY += 120;
@@ -595,8 +606,8 @@ const RunningActivityApp = () => {
       logoImage.src = logo;
 
       logoImage.onload = () => {
-        const logoWidth = 300;
-        const logoHeight = 157;
+        const logoWidth = 204;
+        const logoHeight = 84;
         ctx.drawImage(
           logoImage,
           centerX - logoWidth / 2,

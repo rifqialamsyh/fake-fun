@@ -1,6 +1,7 @@
 import React, { useRef, useState } from "react";
 import CustomizePanel from "./components/CustomizePanel";
 import ActivityPreview from "./components/ActivityPreview";
+import RouteMap from "./components/RouteMap";
 import { exportStravaStyle } from "./services/exportService";
 import defaultLogo from "./assets/slogo.png";
 
@@ -34,6 +35,7 @@ function App() {
   });
 
   const [backgroundImage, setBackgroundImage] = useState(null);
+  const [routePoints, setRoutePoints] = useState([]); // <--- NEW
 
   const handleChange = (updated) => {
     let next = { ...activity, ...updated };
@@ -66,7 +68,8 @@ function App() {
   };
 
   return (
-    <div className="flex flex-row gap-10 items-center justify-center bg-gray-100 min-h-screen">
+    <div className="min-h-screen bg-gray-100 p-6 flex flex-col gap-4 md:flex-row">
+      <RouteMap points={routePoints} setPoints={setRoutePoints} />
       <CustomizePanel
         activity={activity}
         onChange={handleChange}
@@ -78,6 +81,7 @@ function App() {
         activity={activity}
         backgroundImage={backgroundImage}
         logo={activity.showLogo ? defaultLogo : null}
+        routePoints={routePoints}
       />
     </div>
   );

@@ -8,7 +8,9 @@ function CustomizePanel({ activity, onChange, onImageUpload, onExport }) {
 
   return (
     <div className="p-4 bg-white rounded shadow space-y-4">
-      <h2 className="text-lg font-semibold text-black">Customize Activity</h2>
+      <h2 className="text-lg font-semibold mb-2 text-white bg-black p-2 rounded">
+        Customize Your Activity
+      </h2>
 
       <label className="block text-sm font-medium mb-1 text-black">
         Your Activity Name
@@ -57,7 +59,7 @@ function CustomizePanel({ activity, onChange, onImageUpload, onExport }) {
           value={activity.duration}
           readOnly
           disabled
-          className="w-full p-2 border rounded bg-black text-white cursor-not-allowed"
+          className="w-full p-2 rounded bg-gray-300 text-black cursor-not-allowed"
         />
       </div>
 

@@ -2,7 +2,7 @@ import React, { useRef, useEffect, useState, forwardRef } from "react";
 import { exportStravaStyle } from "../services/exportService";
 
 const ActivityPreview = forwardRef(
-  ({ activity, backgroundImage, logo }, ref) => {
+  ({ activity, backgroundImage, logo, routePoints }, ref) => {
     const canvasRef = useRef(null);
     const [logoImage, setLogoImage] = useState(null);
 
@@ -27,17 +27,20 @@ const ActivityPreview = forwardRef(
           activity,
           backgroundImage,
           logoImage,
-          false // false to skip auto download
+          false, // false to skip auto download
+          routePoints // <--- PASS ROUTE POINTS
         );
       }
-    }, [activity, backgroundImage, logoImage]);
+    }, [activity, backgroundImage, logoImage, routePoints]);
 
     return (
       <div
-        className="bg-gray-100 p-4 rounded shadow max-w-full overflow-auto"
-        style={{ boxSizing: "border-box", maxWidth: 400 }}
+        className="bg-white p-4 rounded shadow max-w-full overflow-auto align-middle"
+        // style={{ boxSizing: "border-box", maxWidth: 400 }}
       >
-        <h2 className="text-lg font-semibold mb-2 text-black">Preview</h2>
+        <h2 className="text-lg font-semibold mb-2 text-white bg-black p-2 rounded">
+          Preview
+        </h2>
         <div style={{ width: "100%", maxWidth: 360, margin: "0 auto" }}>
           <canvas
             ref={canvasRef}
@@ -48,8 +51,8 @@ const ActivityPreview = forwardRef(
               height: "auto",
               maxWidth: "100%",
             }}
-            width={800}
-            height={800}
+            width={600}
+            height={1067}
           />
         </div>
       </div>

@@ -2,7 +2,23 @@ import React, { useRef, useState } from "react";
 import CustomizePanel from "./components/CustomizePanel";
 import ActivityPreview from "./components/ActivityPreview";
 import { exportStravaStyle } from "./services/exportService";
-import defaultLogo from "./assets/slogo.png"; // Make sure you have this file
+import defaultLogo from "./assets/slogo.png";
+
+// Helper to calculate duration in mm:ss from distance and pace
+function calculateDuration(distance, pace) {
+  if (!distance || !pace) return "";
+  const [min, sec] = pace.split(":").map(Number);
+  if (isNaN(min) || isNaN(sec)) return "";
+  const totalSeconds = Math.round(distance * (min * 60 + sec));
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  return [
+    hours.toString().padStart(2, "0"),
+    minutes.toString().padStart(2, "0"),
+    seconds.toString().padStart(2, "0"),
+  ].join(":");
+}
 
 function App() {
   const previewRef = useRef(null);
@@ -14,14 +30,18 @@ function App() {
     duration: "27:30",
     location: "Jakarta",
     backgroundImage: null,
-    showLogo: true, // toggle switch for logo
+    showLogo: true,
   });
 
   const [backgroundImage, setBackgroundImage] = useState(null);
-  const canvasRef = useRef(null);
 
   const handleChange = (updated) => {
-    setActivity((prev) => ({ ...prev, ...updated }));
+    let next = { ...activity, ...updated };
+    // Always recalculate duration when distance or pace changes
+    if ("distance" in updated || "pace" in updated) {
+      next.duration = calculateDuration(next.distance, next.pace);
+    }
+    setActivity(next);
   };
 
   const handleImageUpload = (e) => {
@@ -34,11 +54,11 @@ function App() {
   const handleExport = () => {
     if (previewRef.current) {
       exportStravaStyle(
-        previewRef.current, // This should be the canvas element
+        previewRef.current,
         activity,
         backgroundImage,
-        activity.showLogo ? defaultLogo : null, // <-- FIXED
-        true // shouldDownload
+        activity.showLogo ? defaultLogo : null,
+        true
       );
     } else {
       console.error("Canvas not found for export!");
@@ -46,7 +66,7 @@ function App() {
   };
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-6 bg-gray-100 min-h-screen">
+    <div className="flex flex-row gap-10 items-center justify-center bg-gray-100 min-h-screen">
       <CustomizePanel
         activity={activity}
         onChange={handleChange}
@@ -57,7 +77,7 @@ function App() {
         ref={previewRef}
         activity={activity}
         backgroundImage={backgroundImage}
-        logo={activity.showLogo ? defaultLogo : null} // <-- FIXED
+        logo={activity.showLogo ? defaultLogo : null}
       />
     </div>
   );

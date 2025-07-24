@@ -33,9 +33,25 @@ const ActivityPreview = forwardRef(
     }, [activity, backgroundImage, logoImage]);
 
     return (
-      <div className="bg-gray-100 p-4 rounded shadow">
+      <div
+        className="bg-gray-100 p-4 rounded shadow max-w-full overflow-auto"
+        style={{ boxSizing: "border-box", maxWidth: 400 }}
+      >
         <h2 className="text-lg font-semibold mb-2 text-black">Preview</h2>
-        <canvas ref={canvasRef} className="border rounded w-full" />
+        <div style={{ width: "100%", maxWidth: 360, margin: "0 auto" }}>
+          <canvas
+            ref={canvasRef}
+            className="border rounded w-full h-auto"
+            style={{
+              display: "block",
+              width: "100%",
+              height: "auto",
+              maxWidth: "100%",
+            }}
+            width={800}
+            height={800}
+          />
+        </div>
       </div>
     );
   }

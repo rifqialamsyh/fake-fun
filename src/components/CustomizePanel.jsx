@@ -8,45 +8,60 @@ function CustomizePanel({ activity, onChange, onImageUpload, onExport }) {
 
   return (
     <div className="p-4 bg-white rounded shadow space-y-4">
-      <h2 className="text-lg font-semibold">Customize Activity</h2>
+      <h2 className="text-lg font-semibold text-black">Customize Activity</h2>
 
+      <label className="block text-sm font-medium mb-1 text-black">
+        Your Activity Name
+      </label>
       <input
         type="text"
         name="route"
         value={activity.route}
         onChange={handleChange}
         placeholder="Route name"
-        className="w-full p-2 border rounded bg-gray-500"
+        className="w-full p-2 border rounded bg-black"
       />
 
+      <label className="block text-sm font-medium mb-1 text-black">
+        The Distance
+      </label>
       <input
         type="text"
         name="distance"
         value={activity.distance}
         onChange={handleChange}
         placeholder="Distance (km)"
-        className="w-full p-2 border rounded bg-gray-500"
+        className="w-full p-2 border rounded bg-black"
       />
 
+      <label className="block text-sm font-medium mb-1 text-black">
+        Your Desired Pace
+      </label>
       <input
         type="text"
         name="pace"
         value={activity.pace}
         onChange={handleChange}
         placeholder="Pace (/km)"
-        className="w-full p-2 border rounded bg-gray-500"
+        className="w-full p-2 border rounded bg-black"
       />
 
-      <input
-        type="text"
-        name="duration"
-        value={activity.duration}
-        onChange={handleChange}
-        placeholder="Duration (hh:mm:ss or mm:ss)"
-        className="w-full p-2 border rounded bg-gray-500"
-      />
+      {/* Duration is now read-only and auto-calculated */}
+      <div>
+        <label className="block text-sm font-medium mb-1 text-black">
+          Duration (auto)
+        </label>
+        <input
+          type="text"
+          name="duration"
+          value={activity.duration}
+          readOnly
+          disabled
+          className="w-full p-2 border rounded bg-black text-white cursor-not-allowed"
+        />
+      </div>
 
-      <div className="bg-gray-500 p-4 rounded">
+      <div className="bg-black p-4 rounded">
         <label className="block text-sm font-medium mb-1 text-white">
           Background Image
         </label>
@@ -54,29 +69,33 @@ function CustomizePanel({ activity, onChange, onImageUpload, onExport }) {
           type="file"
           accept="image/*"
           onChange={onImageUpload}
-          className="border"
+          className="border p-2 *w-full rounded bg-white text-black"
         />
       </div>
 
-      <div className="bg-gray-500 p-4 rounded">
+      <div className="bg-black p-4 rounded flex flex-row justify-between h-auto">
         <label className="block text-sm font-medium mb-2 text-white">
-          Show Logo
+          Show Strava Logo
         </label>
-        <label className="inline-flex items-center space-x-2 text-white">
-          <input
-            type="checkbox"
-            checked={activity.showLogo}
-            onChange={(e) =>
-              onChange({ ...activity, showLogo: e.target.checked })
-            }
-          />
-          <span>{activity.showLogo ? "On" : "Off"}</span>
+        <label className="inline-flex items-center cursor-pointer">
+          <span className="relative">
+            <input
+              type="checkbox"
+              checked={activity.showLogo}
+              onChange={(e) =>
+                onChange({ ...activity, showLogo: e.target.checked })
+              }
+              className="sr-only peer"
+            />
+            <div className="w-11 h-6 bg-gray-300 rounded-full peer peer-checked:bg-orange-500 transition-colors"></div>
+            <div className="absolute left-1 top-1 w-4 h-4 bg-white rounded-full shadow transition-transform peer-checked:translate-x-5"></div>
+          </span>
         </label>
       </div>
 
       <button
         onClick={onExport}
-        className="w-full bg-orange-500 text-white py-2 rounded hover:bg-orange-600"
+        className="w-full bg-black text-white py-2 rounded "
       >
         Export Strava Image
       </button>

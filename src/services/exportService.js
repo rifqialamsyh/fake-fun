@@ -78,14 +78,22 @@ export function exportStravaStyle(
     currentY += 70;
     ctx.font = "bold 64px Montserrat";
 
-    const durationParts = activity.duration.split(":");
-    const formattedTime =
-      durationParts.length === 3
-        ? `${parseInt(durationParts[0])}h ${parseInt(
-            durationParts[1]
-          )}m ${parseInt(durationParts[2])}s`
-        : `${parseInt(durationParts[0])}m ${parseInt(durationParts[1])}s`;
-
+    // Format duration to handle different cases
+    const durationParts = activity.duration.split(":").map(Number);
+    let formattedTime = "";
+    if (durationParts.length === 3) {
+      const [h, m, s] = durationParts;
+      if (h > 0) {
+        formattedTime = `${h}h ${m}m ${s}s`;
+      } else {
+        formattedTime = `${m}m ${s}s`;
+      }
+    } else if (durationParts.length === 2) {
+      const [m, s] = durationParts;
+      formattedTime = `${m}m ${s}s`;
+    } else {
+      formattedTime = activity.duration;
+    }
     ctx.fillText(formattedTime, centerX, currentY);
 
     // Logo handling

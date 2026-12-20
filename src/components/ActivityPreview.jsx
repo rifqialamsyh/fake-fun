@@ -1,63 +1,35 @@
-import React, { useRef, useEffect, useState, forwardRef } from "react";
-import { exportStravaStyle } from "../services/exportService";
+import { useEffect, useImperativeHandle, useRef, useState } from "react";
+import { drawStory, loadStoryFont, STORY_H, STORY_W } from "../services/exportService.js";
 
-const ActivityPreview = forwardRef(
-  ({ activity, backgroundImage, logo, routePoints }, ref) => {
-    const canvasRef = useRef(null);
-    const [logoImage, setLogoImage] = useState(null);
+/** The story itself. `scale` shrinks the canvas for places that only show a thumbnail. */
+export default function ActivityPreview({ ref, activity, path, look, scale = 1, label, className = "" }) {
+  const canvasRef = useRef(null);
+  const [fontReady, setFontReady] = useState(null);
+  const { title } = activity;
 
-    // Expose the canvas to parent via ref
-    React.useImperativeHandle(ref, () => canvasRef.current);
+  useImperativeHandle(ref, () => canvasRef.current, []);
 
-    useEffect(() => {
-      if (logo) {
-        const img = new window.Image();
-        img.src = logo;
-        img.onload = () => setLogoImage(img);
-        img.onerror = () => setLogoImage(null);
-      } else {
-        setLogoImage(null);
-      }
-    }, [logo]);
+  useEffect(() => {
+    let stale = false;
+    // A new object each time, so a title that needs extra glyphs is drawn again.
+    loadStoryFont(title).then(() => !stale && setFontReady({}));
+    return () => {
+      stale = true;
+    };
+  }, [title]);
 
-    useEffect(() => {
-      if (activity && canvasRef.current) {
-        exportStravaStyle(
-          canvasRef.current,
-          activity,
-          backgroundImage,
-          logoImage,
-          false, // false to skip auto download
-          routePoints // <--- PASS ROUTE POINTS
-        );
-      }
-    }, [activity, backgroundImage, logoImage, routePoints]);
+  useEffect(() => {
+    if (fontReady) drawStory(canvasRef.current, { activity, path, look });
+  }, [fontReady, activity, path, look]);
 
-    return (
-      <div
-        className="bg-white p-4 rounded shadow max-w-full overflow-auto align-middle"
-        // style={{ boxSizing: "border-box", maxWidth: 400 }}
-      >
-        <h2 className="text-lg font-semibold mb-2 text-white bg-black p-2 rounded">
-          Preview
-        </h2>
-        <div style={{ width: "100%", maxWidth: 360, margin: "0 auto" }}>
-          <canvas
-            ref={canvasRef}
-            className="border rounded w-full h-auto"
-            style={{
-              display: "block",
-              width: "100%",
-              height: "auto",
-              maxWidth: "100%",
-            }}
-            width={600}
-            height={1067}
-          />
-        </div>
-      </div>
-    );
-  }
-);
-
-export default ActivityPreview;
+  return (
+    <canvas
+      ref={canvasRef}
+      width={STORY_W * scale}
+      height={STORY_H * scale}
+      role="img"
+      aria-label={label}
+      className={className}
+    />
+  );
+}

@@ -1,197 +1,159 @@
-import { drawRouteMap } from "./mapService";
+import {
+  formatClock,
+  formatDistance,
+  formatDuration,
+  formatPace,
+} from "../controllers/activityController.js";
+import { GHOST_BOX, GHOST_PATH } from "../assets/ghostPath.js";
+import { projectToBox } from "./mapService.js";
 
-export function exportStravaStyle(
-  canvas,
-  activity,
-  backgroundImage,
-  logo,
-  shouldDownload = true,
-  routePoints = []
-) {
-  try {
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
+export const STORY_W = 1080;
+export const STORY_H = 1920;
+export const ROUTE_COLOR = "#FF5500";
+export const FILLS = { black: "#111111", blue: "#2F62B5" };
 
-    // Draw background image or fallback to black
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    if (backgroundImage) {
-      // Draw background image centered without stretching
-      const imgAspect = backgroundImage.width / backgroundImage.height;
-      const canvasAspect = canvas.width / canvas.height;
-      let drawWidth, drawHeight, offsetX, offsetY;
+const FONT = '"Montserrat Variable", Montserrat, system-ui, sans-serif';
 
-      if (imgAspect > canvasAspect) {
-        // Image is wider than canvas
-        drawHeight = canvas.height;
-        drawWidth =
-          backgroundImage.width * (canvas.height / backgroundImage.height);
-        offsetX = (canvas.width - drawWidth) / 2;
-        offsetY = 0;
-      } else {
-        // Image is taller than canvas
-        drawWidth = canvas.width;
-        drawHeight =
-          backgroundImage.height * (canvas.width / backgroundImage.width);
-        offsetX = 0;
-        offsetY = (canvas.height - drawHeight) / 2;
-      }
+/** Canvas text silently falls back to a system font unless the webfont is loaded first. */
+export const loadStoryFont = (text = "") =>
+  Promise.all(
+    [600, 700].map((weight) => document.fonts.load(`${weight} 40px ${FONT}`, `0123456789km/:${text}`)),
+  ).catch(() => {});
 
-      ctx.drawImage(backgroundImage, offsetX, offsetY, drawWidth, drawHeight);
-      // Overlay a darker semi-transparent layer for a darker effect
-      ctx.fillStyle = "rgba(30, 30, 30, 0.65)";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-    } else {
-      ctx.fillStyle = "#111";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-    }
+function text(ctx, value, x, y, { size, weight = 700, maxWidth = 840 }) {
+  let px = size;
+  const setFont = () => (ctx.font = `${weight} ${px}px ${FONT}`);
+  setFont();
+  while (ctx.measureText(value).width > maxWidth && px > size * 0.6) {
+    px -= 2;
+    setFont();
+  }
+  let out = value;
+  while (out.length > 1 && ctx.measureText(out).width > maxWidth) {
+    out = `${out.replace(/…$/, "").slice(0, -1).trimEnd()}…`;
+  }
+  ctx.fillText(out, x, y);
+}
 
-    const centerX = canvas.width / 2;
-    let currentY = 220;
+function route(ctx, path, box, color) {
+  if (path.length < 2) return;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 13;
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  for (const [x, y] of projectToBox(path, box)) ctx.lineTo(x, y);
+  ctx.stroke();
+}
 
-    // Distance
-    ctx.fillStyle = "#fff";
-    ctx.font = "bold 32px Montserrat";
-    ctx.textAlign = "center";
-    ctx.fillText("Distance", centerX, currentY);
+/** The ghost and the name, side by side. `x` is the left edge, or the middle when centred. */
+function brand(ctx, x, y, centred) {
+  const height = 92;
+  const scale = height / GHOST_BOX.h;
+  const ghostW = GHOST_BOX.w * scale;
+  ctx.save();
+  ctx.font = `700 50px ${FONT}`;
+  const left = centred ? x - (ghostW + 20 + ctx.measureText("Fake Fun").width) / 2 : x;
+  ctx.textAlign = "left";
+  ctx.fillText("Fake Fun", left + ghostW + 20, y + 64);
+  ctx.translate(left, y);
+  ctx.scale(scale, scale);
+  ctx.translate(-GHOST_BOX.x, -GHOST_BOX.y);
+  ctx.fill(new Path2D(GHOST_PATH), "evenodd");
+  ctx.restore();
+}
 
-    currentY += 60;
-    ctx.font = "bold 64px Montserrat";
-    ctx.fillText(`${activity.distance} km`, centerX, currentY);
-
-    // Pace
-    currentY += 110;
-    ctx.font = "bold 32px Montserrat";
-    ctx.fillText("Pace", centerX, currentY);
-
-    currentY += 60;
-    ctx.font = "bold 64px Montserrat";
-    ctx.fillText(`${activity.pace} /km`, centerX, currentY);
-
-    // Time
-    currentY += 110;
-    ctx.font = "bold 32px Montserrat";
-    ctx.fillText("Time", centerX, currentY);
-
-    currentY += 60;
-    ctx.font = "bold 64px Montserrat";
-    // Format duration
-    const durationParts = activity.duration.split(":").map(Number);
-    let formattedTime = "";
-    if (durationParts.length === 3) {
-      const [h, m, s] = durationParts;
-      if (h > 0) {
-        formattedTime = `${h}h ${m}m ${s}s`;
-      } else {
-        formattedTime = `${m}m ${s}s`;
-      }
-    } else if (durationParts.length === 2) {
-      const [m, s] = durationParts;
-      formattedTime = `${m}m ${s}s`;
-    } else {
-      formattedTime = activity.duration;
-    }
-    ctx.fillText(formattedTime, centerX, currentY);
-
-    // --- DRAW ROUTE IN RESERVED AREA ---
-    // Reserve area between time and logo
-    const routeBoxTop = currentY + 70;
-    const logoHeight = 84;
-    const routeBoxBottom = canvas.height - 150 - logoHeight; // 120px from bottom
-    const routeBoxHeight = routeBoxBottom - routeBoxTop;
-    const routeBox = {
-      x: canvas.width * 0.28,
-      y: routeBoxTop,
-      w: canvas.width * 0.44,
-      h: routeBoxHeight > 0 ? routeBoxHeight : 100,
-    };
-
-    if (routePoints && routePoints.length > 1) {
-      // Get bounds
-      const lats = routePoints.map((p) => p[0]);
-      const lngs = routePoints.map((p) => p[1]);
-      const minLat = Math.min(...lats);
-      const maxLat = Math.max(...lats);
-      const minLng = Math.min(...lngs);
-      const maxLng = Math.max(...lngs);
-
-      // Project lat/lng to box
-      const points = routePoints.map(([lat, lng]) => {
-        const x =
-          routeBox.x + ((lng - minLng) / (maxLng - minLng || 1)) * routeBox.w;
-        // Invert y so north is up
-        const y =
-          routeBox.y +
-          (1 - (lat - minLat) / (maxLat - minLat || 1)) * routeBox.h;
-        return [x, y];
-      });
-
-      ctx.save();
-      ctx.strokeStyle = "#FF5500";
-      ctx.lineWidth = 6;
-      ctx.lineJoin = "round";
-      ctx.beginPath();
-      ctx.moveTo(points[0][0], points[0][1]);
-      for (let i = 1; i < points.length; i++) {
-        ctx.lineTo(points[i][0], points[i][1]);
-      }
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // --- LOGO ---
-    if (logo) {
-      if (logo instanceof window.Image && logo.complete) {
-        const logoWidth = 204;
-        const logoHeight = 84;
-        ctx.drawImage(
-          logo,
-          centerX - logoWidth / 2,
-          canvas.height - 120 - logoHeight,
-          logoWidth,
-          logoHeight
-        );
-      }
-    }
-
-    // --- EXPORT ---
-    if (shouldDownload) {
-      if (logo && !(logo instanceof window.Image)) {
-        const logoImage = new Image();
-        logoImage.src = logo;
-        logoImage.onload = () => {
-          const logoWidth = 204;
-          const logoHeight = 84;
-          ctx.drawImage(
-            logoImage,
-            centerX - logoWidth / 2,
-            canvas.height - 120 - logoHeight,
-            logoWidth,
-            logoHeight
-          );
-          triggerDownload(canvas, activity);
-        };
-        logoImage.onerror = () => {
-          console.error("Failed to load logo.");
-          triggerDownload(canvas, activity);
-        };
-        return;
-      }
-      triggerDownload(canvas, activity);
-    }
-  } catch (err) {
-    console.error("Export failed:", err);
-    alert("Export failed.");
+function background(ctx, { background: kind, photo, dim }) {
+  ctx.clearRect(0, 0, STORY_W, STORY_H);
+  if (kind === "clear") return;
+  ctx.fillStyle = FILLS[kind] ?? FILLS.black;
+  ctx.fillRect(0, 0, STORY_W, STORY_H);
+  if (kind === "photo" && photo) {
+    const scale = Math.max(STORY_W / photo.width, STORY_H / photo.height);
+    const w = photo.width * scale;
+    const h = photo.height * scale;
+    ctx.drawImage(photo, (STORY_W - w) / 2, (STORY_H - h) / 2, w, h);
+    ctx.fillStyle = `rgba(0, 0, 0, ${dim / 100})`;
+    ctx.fillRect(0, 0, STORY_W, STORY_H);
   }
 }
 
-function triggerDownload(canvas, activity) {
+// Text stays clear of the top and bottom ~14%, where Instagram puts its own controls.
+function centred(ctx, { title, km, paceSec }, path, showLogo, color) {
+  const x = STORY_W / 2;
+  const hasRoute = path.length > 1;
+  let y = hasRoute ? 300 : 480;
+  ctx.textAlign = "center";
+  if (title) text(ctx, title, x, y, { size: 52, weight: 600 });
+  y += 140;
+  for (const [label, value] of [
+    ["Distance", `${formatDistance(km)} km`],
+    ["Pace", `${formatPace(paceSec)} /km`],
+    ["Time", formatDuration(km, paceSec)],
+  ]) {
+    text(ctx, label, x, y, { size: 44, weight: 600 });
+    text(ctx, value, x, y + 108, { size: 108 });
+    y += 245;
+  }
+  route(ctx, path, { x: 290, y: 1130, w: 500, h: 400 }, color);
+  if (showLogo) brand(ctx, x, hasRoute ? 1600 : 1420, true);
+}
+
+function poster(ctx, { title, km, paceSec }, path, showLogo, color) {
+  ctx.textAlign = "left";
+  if (showLogo) brand(ctx, 110, 260, false);
+  route(ctx, path, { x: 130, y: 440, w: 820, h: 800 }, color);
+  if (title) text(ctx, title, 110, 1400, { size: 68 });
+  for (const [x, label, value] of [
+    [110, "Distance", `${formatDistance(km)} km`],
+    [405, "Pace", `${formatPace(paceSec)} /km`],
+    [740, "Time", formatClock(km, paceSec)],
+  ]) {
+    text(ctx, label, x, 1500, { size: 34, weight: 600, maxWidth: 270 });
+    text(ctx, value, x, 1566, { size: 56, maxWidth: 270 });
+  }
+}
+
+/** Draws the whole story. The preview and the saved file both come from here. */
+export function drawStory(canvas, { activity, path, look }) {
+  const ctx = canvas.getContext("2d");
+  ctx.save();
+  ctx.scale(canvas.width / STORY_W, canvas.height / STORY_H);
+  background(ctx, look);
+  ctx.fillStyle = "#FFFFFF";
+  const layout = look.layout === "poster" ? poster : centred;
+  // Orange on blue is hard to see, so that one gets a white route.
+  const color = look.background === "blue" ? "#FFFFFF" : ROUTE_COLOR;
+  layout(ctx, activity, path, look.showLogo, color);
+  ctx.restore();
+}
+
+export function storyFile(canvas, filename) {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob(
+      (blob) =>
+        blob
+          ? resolve(new File([blob], filename, { type: "image/png" }))
+          : reject(new Error("The browser couldn't create the image")),
+      "image/png",
+    );
+  });
+}
+
+export function saveFile(file) {
+  const url = URL.createObjectURL(file);
   const link = document.createElement("a");
-  link.download = `strava-story-${activity.route
-    .replace(/\s+/g, "-")
-    .toLowerCase()}-${Date.now()}.png`;
-  link.href = canvas.toDataURL("image/png", 1.0);
-  document.body.appendChild(link);
+  link.href = url;
+  link.download = file.name;
   link.click();
-  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+export function canShareImages() {
+  try {
+    const probe = new File([""], "probe.png", { type: "image/png" });
+    return Boolean(navigator.canShare?.({ files: [probe] }));
+  } catch {
+    return false;
+  }
 }
